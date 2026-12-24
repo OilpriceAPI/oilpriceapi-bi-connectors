@@ -34,7 +34,7 @@ CREATE OR REPLACE SECRET oilpriceapi_http (
 -- 1. Ed25519 Cryptographic Verification Keys (Keyless — Public JWKS)
 -- =============================================================================
 
-CREATE OR REPLACE MACRO opa_jwks() AS TABLE
+CREATE OR REPLACE MACRO opa_jwks(base_url := 'https://api.oilpriceapi.com') AS TABLE
 SELECT
     k.kid AS signature_key_id,
     k.kty AS key_type,
@@ -42,18 +42,18 @@ SELECT
     k.alg AS algorithm,
     k.use AS key_use,
     k.x AS public_key_x,
-    'https://api.oilpriceapi.com/.well-known/jwks.json' AS jwks_url,
-    'https://api.oilpriceapi.com/v1/verify' AS verify_url
+    base_url || '/.well-known/jwks.json' AS jwks_url,
+    base_url || '/v1/verify' AS verify_url
 FROM (
     SELECT unnest(keys) AS k
-    FROM read_json_auto('https://api.oilpriceapi.com/.well-known/jwks.json')
+    FROM read_json_auto(base_url || '/.well-known/jwks.json')
 );
 
 -- =============================================================================
 -- 2. Keyless Sample Smoke Test Endpoint (/sample)
 -- =============================================================================
 
-CREATE OR REPLACE MACRO opa_sample_prices() AS TABLE
+CREATE OR REPLACE MACRO opa_sample_prices(base_url := 'https://api.oilpriceapi.com') AS TABLE
 SELECT
     p.code AS code,
     p.name AS name,
@@ -61,10 +61,10 @@ SELECT
     p.currency AS currency,
     p.source AS source,
     CAST(p.updated_at AS TIMESTAMPTZ) AS updated_at,
-    'https://api.oilpriceapi.com/v1/verify' AS verify_url
+    base_url || '/v1/verify' AS verify_url
 FROM (
     SELECT unnest(data.prices) AS p
-    FROM read_json_auto('https://api.oilpriceapi.com/sample')
+    FROM read_json_auto(base_url || '/sample')
 );
 
 -- =============================================================================
@@ -137,7 +137,7 @@ FROM (
 -- 5. DOE/EIA US National & PADD 1-5 Diesel Prices
 -- =============================================================================
 
-CREATE OR REPLACE MACRO opa_diesel_padd_prices() AS TABLE
+CREATE OR REPLACE MACRO opa_diesel_padd_prices(base_url := 'https://api.oilpriceapi.com') AS TABLE
 SELECT
     CASE p.code
         WHEN 'DIESEL_RETAIL_USD' THEN 'US'
@@ -155,11 +155,11 @@ SELECT
     CAST(COALESCE(p.observed_at, p.created_at) AS TIMESTAMPTZ) AS diesel_observed_at,
     p.source AS diesel_source,
     COALESCE(CAST(p.stale AS BOOLEAN), FALSE) AS diesel_stale,
-    'https://api.oilpriceapi.com/v1/verify' AS verify_url
+    base_url || '/v1/verify' AS verify_url
 FROM (
     SELECT unnest(data.prices) AS p
     FROM read_json_auto(
-        'https://api.oilpriceapi.com/v1/prices/latest?by_code=' ||
+        base_url || '/v1/prices/latest?by_code=' ||
         'DIESEL_RETAIL_USD,DIESEL_RETAIL_EAST_COAST_USD,DIESEL_RETAIL_MIDWEST_USD,' ||
         'DIESEL_RETAIL_GULF_COAST_USD,DIESEL_RETAIL_ROCKY_MOUNTAIN_USD,' ||
         'DIESEL_RETAIL_WEST_COAST_USD,DIESEL_RETAIL_CALIFORNIA_USD'
@@ -170,7 +170,7 @@ FROM (
 -- 6. Marine Bunker Fuels & Futures Curves
 -- =============================================================================
 
-CREATE OR REPLACE MACRO opa_bunker_fuels() AS TABLE
+CREATE OR REPLACE MACRO opa_bunker_fuels(base_url := 'https://api.oilpriceapi.com') AS TABLE
 SELECT
     port_entry.port.code AS port_code,
     port_entry.port.name AS port_name,
@@ -183,14 +183,14 @@ SELECT
     CAST(p.age_hours AS DOUBLE) AS age_hours,
     CAST(p.last_updated AS TIMESTAMPTZ) AS last_updated,
     p.source AS source,
-    'https://api.oilpriceapi.com/v1/verify' AS verify_url
+    base_url || '/v1/verify' AS verify_url
 FROM (
     SELECT
         port_entry,
         unnest(port_entry.prices) AS p
     FROM (
         SELECT unnest(data.ports) AS port_entry
-        FROM read_json_auto('https://api.oilpriceapi.com/v1/bunker-fuels/all')
+        FROM read_json_auto(base_url || '/v1/bunker-fuels/all')
     )
 );
 
