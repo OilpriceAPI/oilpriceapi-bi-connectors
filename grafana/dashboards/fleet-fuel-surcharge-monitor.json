@@ -1,0 +1,552 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_OILPRICEAPI",
+      "label": "OilPriceAPI (Infinity)",
+      "description": "Grafana Infinity datasource configured with https://api.oilpriceapi.com and Authorization: Token <key>",
+      "type": "datasource",
+      "pluginId": "yesoreyeram-infinity-datasource",
+      "pluginName": "Infinity"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "yesoreyeram-infinity-datasource",
+      "name": "Infinity",
+      "version": "2.6.0"
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "bargauge",
+      "name": "Bar gauge",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "table",
+      "name": "Table",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "text",
+      "name": "Text",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(255, 152, 48, 1)",
+        "name": "FSC Threshold Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "US National and PADD 1-5 DOE/EIA retail diesel monitoring with live Fleet Fuel Surcharge (FSC $/mile) calculations and threshold alerts.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "title": "OilPriceAPI Diesel Docs",
+      "type": "link",
+      "url": "https://docs.oilpriceapi.com"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_OILPRICEAPI}"
+      },
+      "description": "EIA Weekly US National On-Highway Diesel Average (DIESEL_RETAIL_USD).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 3,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 4.0 },
+              { "color": "red", "value": 4.75 }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^price$/", "values": false },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "columns": [
+            { "selector": "price", "text": "price", "type": "number" }
+          ],
+          "format": "table",
+          "parser": "backend",
+          "refId": "A",
+          "root_selector": "data",
+          "source": "url",
+          "type": "json",
+          "url": "https://api.oilpriceapi.com/v1/prices/latest?by_code=DIESEL_RETAIL_USD",
+          "url_options": { "method": "GET" }
+        }
+      ],
+      "title": "US National DOE Diesel ($/gal)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_OILPRICEAPI}"
+      },
+      "description": "Computed DOE Fuel Surcharge per mile: (US Diesel - $base_price) / $fleet_mpg. Turns amber at $0.45/mi and red at $0.60/mi.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 4,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.45 },
+              { "color": "red", "value": 0.60 }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^fsc_per_mile$/", "values": false },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "parser": "uql",
+          "refId": "A",
+          "source": "url",
+          "type": "json",
+          "uql": "parse-json | scope \"data\" | extend \"fsc_per_mile\"=div(sub(\"price\",${base_price}),${fleet_mpg}) | project \"fsc_per_mile\"",
+          "url": "https://api.oilpriceapi.com/v1/prices/latest?by_code=DIESEL_RETAIL_USD",
+          "url_options": { "method": "GET" }
+        }
+      ],
+      "title": "Active Fleet FSC ($/mile) — Alert Threshold",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_OILPRICEAPI}"
+      },
+      "description": "Selected PADD regional diesel benchmark ($padd_code).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 3,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 4.25 },
+              { "color": "red", "value": 5.0 }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^price$/", "values": false },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "columns": [
+            { "selector": "price", "text": "price", "type": "number" }
+          ],
+          "format": "table",
+          "parser": "backend",
+          "refId": "A",
+          "root_selector": "data",
+          "source": "url",
+          "type": "json",
+          "url": "https://api.oilpriceapi.com/v1/prices/latest?by_code=${padd_code}",
+          "url_options": { "method": "GET" }
+        }
+      ],
+      "title": "Selected PADD Diesel (${padd_code})",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_OILPRICEAPI}"
+      },
+      "description": "California (DIESEL_RETAIL_CALIFORNIA_USD) minus PADD 3 Gulf Coast (DIESEL_RETAIL_GULF_COAST_USD) regional diesel spread ($/gal).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 3,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null },
+              { "color": "yellow", "value": 1.0 },
+              { "color": "red", "value": 1.5 }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^ca_gulf_spread$/", "values": false },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "format": "table",
+          "parser": "uql",
+          "refId": "A",
+          "source": "url",
+          "type": "json",
+          "uql": "parse-json | scope \"data.prices\" | pivot sum(\"price\"), \"code\" | extend \"ca_gulf_spread\"=sub(\"DIESEL_RETAIL_CALIFORNIA_USD\",\"DIESEL_RETAIL_GULF_COAST_USD\") | project \"ca_gulf_spread\"",
+          "url": "https://api.oilpriceapi.com/v1/prices/latest?by_code=DIESEL_RETAIL_CALIFORNIA_USD,DIESEL_RETAIL_GULF_COAST_USD",
+          "url_options": { "method": "GET" }
+        }
+      ],
+      "title": "California vs Gulf Coast Spread ($/gal)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_OILPRICEAPI}"
+      },
+      "description": "1-year weekly EIA diesel price trajectory comparing US National vs selected PADD district with FSC escalation threshold line.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 12,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "showPoints": "auto",
+            "thresholdsStyle": { "mode": "line+area" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 4.85 }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 14, "x": 0, "y": 5 },
+      "id": 5,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "columns": [
+            { "selector": "created_at", "text": "time", "type": "timestamp" },
+            { "selector": "price", "text": "US National (DIESEL_RETAIL_USD)", "type": "number" }
+          ],
+          "format": "timeseries",
+          "parser": "backend",
+          "refId": "US",
+          "root_selector": "data.prices",
+          "source": "url",
+          "type": "json",
+          "url": "https://api.oilpriceapi.com/v1/prices/past_year?by_code=DIESEL_RETAIL_USD&interval=1w",
+          "url_options": { "method": "GET" }
+        },
+        {
+          "columns": [
+            { "selector": "created_at", "text": "time", "type": "timestamp" },
+            { "selector": "price", "text": "${padd_code}", "type": "number" }
+          ],
+          "format": "timeseries",
+          "parser": "backend",
+          "refId": "PADD",
+          "root_selector": "data.prices",
+          "source": "url",
+          "type": "json",
+          "url": "https://api.oilpriceapi.com/v1/prices/past_year?by_code=${padd_code}&interval=1w",
+          "url_options": { "method": "GET" }
+        }
+      ],
+      "title": "US & PADD Diesel 1-Year Weekly Trend (EIA)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_OILPRICEAPI}"
+      },
+      "description": "Live comparison of DOE/EIA retail diesel prices across US National, PADD 1-5, and California.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 3,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 4.25 },
+              { "color": "red", "value": 5.0 }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 10, "x": 14, "y": 5 },
+      "id": 6,
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^price$/", "values": true },
+        "showUnfilled": true
+      },
+      "targets": [
+        {
+          "columns": [
+            { "selector": "code", "text": "region_code", "type": "string" },
+            { "selector": "price", "text": "price", "type": "number" }
+          ],
+          "format": "table",
+          "parser": "backend",
+          "refId": "A",
+          "root_selector": "data.prices",
+          "source": "url",
+          "type": "json",
+          "url": "https://api.oilpriceapi.com/v1/prices/latest?by_code=DIESEL_RETAIL_USD,DIESEL_RETAIL_EAST_COAST_USD,DIESEL_RETAIL_MIDWEST_USD,DIESEL_RETAIL_GULF_COAST_USD,DIESEL_RETAIL_ROCKY_MOUNTAIN_USD,DIESEL_RETAIL_WEST_COAST_USD,DIESEL_RETAIL_CALIFORNIA_USD",
+          "url_options": { "method": "GET" }
+        }
+      ],
+      "title": "US & PADD 1-5 Regional Diesel Comparison ($/gal)",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_OILPRICEAPI}"
+      },
+      "description": "Computed Fuel Surcharge ($/mile and 500-mile load) per DOE PADD district.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "inspect": true }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "price" },
+            "properties": [
+              { "id": "unit", "value": "currencyUSD" },
+              { "id": "decimals", "value": 3 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "fsc_per_mile" },
+            "properties": [
+              { "id": "unit", "value": "currencyUSD" },
+              { "id": "decimals", "value": 4 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "fsc_500_miles" },
+            "properties": [
+              { "id": "unit", "value": "currencyUSD" },
+              { "id": "decimals", "value": 2 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 14 },
+      "id": 7,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "format": "table",
+          "parser": "uql",
+          "refId": "A",
+          "source": "url",
+          "type": "json",
+          "uql": "parse-json | scope \"data.prices\" | extend \"fsc_per_mile\"=div(sub(\"price\",${base_price}),${fleet_mpg}) | extend \"fsc_500_miles\"=mul(\"fsc_per_mile\",500) | project \"code\", \"price\", \"fsc_per_mile\", \"fsc_500_miles\", \"observed_at\", \"source\", \"stale\"",
+          "url": "https://api.oilpriceapi.com/v1/prices/latest?by_code=DIESEL_RETAIL_USD,DIESEL_RETAIL_EAST_COAST_USD,DIESEL_RETAIL_MIDWEST_USD,DIESEL_RETAIL_GULF_COAST_USD,DIESEL_RETAIL_ROCKY_MOUNTAIN_USD,DIESEL_RETAIL_WEST_COAST_USD,DIESEL_RETAIL_CALIFORNIA_USD",
+          "url_options": { "method": "GET" }
+        }
+      ],
+      "title": "DOE PADD Fuel Surcharge Schedule ($/mile & 500-Mile Load)",
+      "type": "table"
+    },
+    {
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 14 },
+      "id": 8,
+      "options": {
+        "content": "### Fleet Fuel Surcharge (FSC) Alerting Runbook\n\n- **Formula:** `FSC ($/mile) = max(0, (DOE_Diesel - $base_price) / $fleet_mpg)`\n- **Current Parameters:** Base Peg `${base_price}` $/gal | Fleet MPG `${fleet_mpg}` | Alert Trigger `${fsc_alert_threshold}` $/mile\n- **EIA Release Cadence:** Mondays ~16:00 US Eastern (effective Tuesday 00:00 for most carrier tariffs).\n- **Recommended Grafana Alert Rule:** Create a Unified Alert on Panel 2 (`Active Fleet FSC`) firing when `fsc_per_mile >= ${fsc_alert_threshold}` for `5m` to notify freight AP / procurement in Slack or PagerDuty.\n- **Cryptographic Audit:** Verify OilPriceAPI Ed25519 receipts against `https://api.oilpriceapi.com/.well-known/jwks.json` or `POST https://api.oilpriceapi.com/v1/verify`.",
+        "mode": "markdown"
+      },
+      "title": "FSC Threshold Alert & Audit Notes",
+      "type": "text"
+    }
+  ],
+  "refresh": "15m",
+  "schemaVersion": 39,
+  "tags": ["oilpriceapi", "diesel", "padd", "fleet", "fuel-surcharge", "logistics"],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": false,
+          "text": "OilPriceAPI",
+          "value": "oilpriceapi-infinity"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Datasource",
+        "multi": false,
+        "name": "DS_OILPRICEAPI",
+        "options": [],
+        "query": "yesoreyeram-infinity-datasource",
+        "refresh": 1,
+        "type": "datasource"
+      },
+      {
+        "current": { "selected": true, "text": "1.25", "value": "1.25" },
+        "description": "Contract DOE diesel base peg ($/gal)",
+        "hide": 0,
+        "label": "Base Price ($/gal)",
+        "name": "base_price",
+        "options": [{ "selected": true, "text": "1.25", "value": "1.25" }],
+        "query": "1.25",
+        "type": "textbox"
+      },
+      {
+        "current": { "selected": true, "text": "6.0", "value": "6.0" },
+        "description": "Assumed fleet tractor MPG",
+        "hide": 0,
+        "label": "Fleet MPG",
+        "name": "fleet_mpg",
+        "options": [{ "selected": true, "text": "6.0", "value": "6.0" }],
+        "query": "6.0",
+        "type": "textbox"
+      },
+      {
+        "current": { "selected": true, "text": "0.60", "value": "0.60" },
+        "description": "FSC per mile escalation alert threshold ($/mile)",
+        "hide": 0,
+        "label": "FSC Alert Threshold ($/mi)",
+        "name": "fsc_alert_threshold",
+        "options": [{ "selected": true, "text": "0.60", "value": "0.60" }],
+        "query": "0.60",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": "PADD 3 (Gulf Coast)",
+          "value": "DIESEL_RETAIL_GULF_COAST_USD"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "PADD Region",
+        "multi": false,
+        "name": "padd_code",
+        "options": [
+          { "selected": false, "text": "US National", "value": "DIESEL_RETAIL_USD" },
+          { "selected": false, "text": "PADD 1 (East Coast)", "value": "DIESEL_RETAIL_EAST_COAST_USD" },
+          { "selected": false, "text": "PADD 2 (Midwest)", "value": "DIESEL_RETAIL_MIDWEST_USD" },
+          { "selected": true, "text": "PADD 3 (Gulf Coast)", "value": "DIESEL_RETAIL_GULF_COAST_USD" },
+          { "selected": false, "text": "PADD 4 (Rocky Mountain)", "value": "DIESEL_RETAIL_ROCKY_MOUNTAIN_USD" },
+          { "selected": false, "text": "PADD 5 (West Coast)", "value": "DIESEL_RETAIL_WEST_COAST_USD" },
+          { "selected": false, "text": "California", "value": "DIESEL_RETAIL_CALIFORNIA_USD" }
+        ],
+        "query": "US National : DIESEL_RETAIL_USD, PADD 1 (East Coast) : DIESEL_RETAIL_EAST_COAST_USD, PADD 2 (Midwest) : DIESEL_RETAIL_MIDWEST_USD, PADD 3 (Gulf Coast) : DIESEL_RETAIL_GULF_COAST_USD, PADD 4 (Rocky Mountain) : DIESEL_RETAIL_ROCKY_MOUNTAIN_USD, PADD 5 (West Coast) : DIESEL_RETAIL_WEST_COAST_USD, California : DIESEL_RETAIL_CALIFORNIA_USD",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": { "from": "now-1y", "to": "now" },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "OilPriceAPI — Fleet Fuel Surcharge Monitor",
+  "uid": "oilpriceapi-fleet-fsc-monitor",
+  "version": 1
+}

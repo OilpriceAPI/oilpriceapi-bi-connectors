@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.mez
+*.pbix
+*.duckdb
+*.duckdb.wal
+*.parquet
+.env
+.env.*
+.DS_Store
+.vscode/
+.idea/

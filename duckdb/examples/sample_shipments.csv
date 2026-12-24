@@ -1,0 +1,11 @@
+shipment_id,carrier_name,invoice_date,origin_state,dest_state,padd_region,loaded_miles,invoiced_fsc_usd
+SHP-2026-0001,Heartland Freight Lines,2026-12-18,IL,OH,PADD2,412,248.50
+SHP-2026-0002,Gulf Corridor Carriers,2026-12-18,TX,LA,PADD3,348,189.00
+SHP-2026-0003,Atlantic Express Logistics,2026-12-19,PA,NC,PADD1,515,342.10
+SHP-2026-0004,Sierra Pacific Haulage,2026-12-19,CA,AZ,CA,620,498.75
+SHP-2026-0005,Rockies Intermodal LLC,2026-12-20,CO,UT,PADD4,485,305.20
+SHP-2026-0006,Cascade Fleet Services,2026-12-20,WA,OR,PADD5,295,212.40
+SHP-2026-0007,National Linehaul Corp,2026-12-21,MO,TN,US,540,335.00
+SHP-2026-0008,Gulf Corridor Carriers,2026-12-21,TX,AL,PADD3,610,395.00
+SHP-2026-0009,Atlantic Express Logistics,2026-12-22,NJ,GA,PADD1,780,485.60
+SHP-2026-0010,Sierra Pacific Haulage,2026-12-22,CA,NV,CA,410,315.40

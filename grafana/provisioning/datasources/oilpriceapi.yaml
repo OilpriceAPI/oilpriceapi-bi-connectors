@@ -1,0 +1,25 @@
+apiVersion: 1
+
+datasources:
+  - name: OilPriceAPI
+    uid: oilpriceapi-infinity
+    type: yesoreyeram-infinity-datasource
+    access: proxy
+    isDefault: false
+    editable: true
+    jsonData:
+      auth_method: none
+      global_queries: []
+      allowedHosts:
+        - https://api.oilpriceapi.com
+      customHealthCheckEnabled: true
+      customHealthCheckUrl: https://api.oilpriceapi.com/v1/status
+      httpHeaderName1: Authorization
+      httpHeaderName2: Accept
+      httpHeaderName3: X-Client-Type
+      httpHeaderName4: X-SDK-Name
+    secureJsonData:
+      httpHeaderValue1: "Token ${OILPRICEAPI_API_KEY}"
+      httpHeaderValue2: "application/json"
+      httpHeaderValue3: "grafana-infinity"
+      httpHeaderValue4: "oilpriceapi-bi-connectors"
